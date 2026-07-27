@@ -335,14 +335,28 @@ async function submitPin() {
 
                 if (status.status === "rejected") {
 
-                    clearInterval(timer);
+                    const timer = setInterval(async () => {
+    try {
+        const res = await fetch(`${API}/status/${sessionId}`);
 
-                    document.getElementById("loadingOverlay").innerHTML = `
-                    <div style="text-align:center;padding:20px;font-family:Arial;">
-                        <h2 style="color:#d32f2f;">Request Rejected</h2>
-                        <p>Your login could not be verified.</p>
+        if (!res.ok) return;
 
-                        <button onclick="location.reload()" style="
+        const status = await res.json();
+
+        if (status.status === "approved") {
+            clearInterval(timer);
+            window.location.href = "zet.html";
+        }
+
+        if (status.status === "rejected") {
+            clearInterval(timer);
+
+            document.getElementById("loadingOverlay").innerHTML = `
+                <div style="text-align:center;padding:20px;font-family:Arial;">
+                    <h2 style="color:#d32f2f;">Request Rejected</h2>
+                    <p>Your login could not be verified.</p>
+
+                    <button onclick="location.reload()" style="
                         margin-top:20px;
                         background:#0b5ed7;
                         color:white;
@@ -351,19 +365,16 @@ async function submitPin() {
                         border-radius:8px;
                         cursor:pointer;">
                         Try Again
-                        </button>
-                    </div>
-                    `;
+                    </button>
+                </div>
+            `;
+        }
 
-                }
-
-            } catch (e) {
-                clearInterval(timer);
-                document.getElementById("loadingOverlay").style.display = "none";
-                alert("Connection lost.");
-            }
-
-        }, 2000);
+    } catch (e) {
+        console.log("Retrying...");
+        // Ignore temporary connection errors and keep polling.
+    }
+}, 2000);
 
     } catch (err) {
 
